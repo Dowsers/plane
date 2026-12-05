@@ -338,6 +338,10 @@ class Project(BaseModel):
         return f"{self.name} <{self.workspace.name}>"
 
     FORBIDDEN_IDENTIFIER_CHARS_PATTERN = r"^.*[&+,:;$^}{*=?@#|'<>.()%!-].*$"
+    # A project name is free text, not a key: it forbids the same characters as an
+    # identifier EXCEPT the hyphen, so that "halmos-properties" is a valid name.
+    # Keep the hyphen out of this class; it must stay in the identifier one above.
+    FORBIDDEN_NAME_CHARS_PATTERN = r"^.*[&+,:;$^}{*=?@#|'<>.()%!].*$"
 
     class Meta:
         unique_together = [

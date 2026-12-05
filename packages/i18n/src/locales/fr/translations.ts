@@ -380,6 +380,8 @@ export default {
     "Projet créé avec succès. Vous pouvez maintenant commencer à ajouter des éléments de travail.",
   project_name_already_taken: "Le nom du projet est déjà pris.",
   project_identifier_already_taken: "L’identifiant du projet est déjà pris.",
+  project_name_cannot_contain_special_characters:
+    "Le nom du projet ne peut pas contenir de caractères spéciaux tels que . , : ; ( ) & ou @. Les tirets et les tirets bas sont autorisés.",
   must_be_team_lead_to_select_team:
     "Seul le Lead de l’équipe ou un Admin de l’espace de travail peut la sélectionner pour un nouveau projet.",
   project_cover_image_alt: "Image de couverture du projet",

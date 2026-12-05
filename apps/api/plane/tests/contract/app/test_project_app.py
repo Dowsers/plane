@@ -187,6 +187,40 @@ class TestProjectAPIPost(TestProjectBase):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     @pytest.mark.django_db
+    @pytest.mark.parametrize("name", ["halmos-properties", "ZkSync Era - Public Audit", "-leading", "a-b-c"])
+    def test_create_project_name_with_hyphen(self, session_client, workspace, create_user, name):
+        """A hyphen is ordinary punctuation in a project NAME and must be accepted."""
+        url = self.get_project_url(workspace.slug)
+
+        response = session_client.post(url, {"name": name, "identifier": "HPROP"}, format="json")
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert Project.objects.get(identifier="HPROP").name == name
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize("char", list("&+,:;$^}{*=?@#|'<>.()%!"))
+    def test_create_project_name_with_forbidden_character(self, session_client, workspace, create_user, char):
+        """Every other special character stays rejected, with a code the web app can translate."""
+        url = self.get_project_url(workspace.slug)
+
+        response = session_client.post(url, {"name": f"Name {char} here", "identifier": "FORB"}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["name"] == ["PROJECT_NAME_CANNOT_CONTAIN_SPECIAL_CHARACTERS"]
+        assert Project.objects.count() == 0
+
+    @pytest.mark.django_db
+    def test_create_project_identifier_with_hyphen_still_rejected(self, session_client, workspace, create_user):
+        """Allowing the hyphen in names must not loosen the IDENTIFIER, which is used as a key."""
+        url = self.get_project_url(workspace.slug)
+
+        response = session_client.post(url, {"name": "Plain name", "identifier": "H-PROP"}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["identifier"] == ["PROJECT_IDENTIFIER_CANNOT_CONTAIN_SPECIAL_CHARACTERS"]
+        assert Project.objects.count() == 0
+
+    @pytest.mark.django_db
     def test_create_project_missing_required_fields(self, session_client, workspace, create_user):
         """Test validation with missing required fields"""
         url = self.get_project_url(workspace.slug)
@@ -396,6 +430,19 @@ class TestProjectAPIPatchDelete(TestProjectBase):
         assert project.description == "Updated description"
         assert project.cycle_view is True
         assert project.module_view is False
+
+    @pytest.mark.django_db
+    def test_partial_update_project_rename_with_hyphen(self, session_client, workspace, create_user):
+        """Renaming goes through the same name validation as creating: a hyphen is accepted."""
+        project = Project.objects.create(name="Original Project", identifier="OP", workspace=workspace)
+        ProjectMember.objects.create(project=project, member=create_user, role=20, is_active=True)
+
+        url = self.get_project_url(workspace.slug, pk=project.id)
+        response = session_client.patch(url, {"name": "original-project"}, format="json")
+
+        assert response.status_code == status.HTTP_200_OK
+        project.refresh_from_db()
+        assert project.name == "original-project"
 
     @pytest.mark.django_db
     def test_partial_update_project_forbidden_non_admin(self, session_client, workspace):
