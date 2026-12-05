@@ -227,7 +227,7 @@ export default {
   project_name_already_taken: "The project name is already taken.",
   project_identifier_already_taken: "The project identifier is already taken.",
   project_name_cannot_contain_special_characters:
-    "The project name can't contain special characters such as . , : ; ( ) & or @. Hyphens and underscores are allowed.",
+    "The project name can't contain special characters such as , : ; & or @. Hyphens, underscores, apostrophes, periods and parentheses are allowed.",
   must_be_team_lead_to_select_team: "Only a team's Lead or a workspace Admin can select it for a new project.",
   project_cover_image_alt: "Project cover image",
   name_is_required: "Name is required",

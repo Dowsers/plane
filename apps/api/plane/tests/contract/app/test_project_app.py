@@ -187,9 +187,22 @@ class TestProjectAPIPost(TestProjectBase):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     @pytest.mark.django_db
-    @pytest.mark.parametrize("name", ["halmos-properties", "ZkSync Era - Public Audit", "-leading", "a-b-c"])
-    def test_create_project_name_with_hyphen(self, session_client, workspace, create_user, name):
-        """A hyphen is ordinary punctuation in a project NAME and must be accepted."""
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "my-project",
+            "Some Chain - Public Audit",
+            "-leading",
+            "a-b-c",
+            "example.io",
+            "some.link audit",
+            "Cahier d'essais des compilateurs",
+            "Automatiser (CI/CD) les vérifications",
+            "It's (v2.1) - final",
+        ],
+    )
+    def test_create_project_name_with_ordinary_punctuation(self, session_client, workspace, create_user, name):
+        """Hyphen, apostrophe, period and parentheses are ordinary punctuation in a project NAME."""
         url = self.get_project_url(workspace.slug)
 
         response = session_client.post(url, {"name": name, "identifier": "HPROP"}, format="json")
@@ -198,7 +211,7 @@ class TestProjectAPIPost(TestProjectBase):
         assert Project.objects.get(identifier="HPROP").name == name
 
     @pytest.mark.django_db
-    @pytest.mark.parametrize("char", list("&+,:;$^}{*=?@#|'<>.()%!"))
+    @pytest.mark.parametrize("char", list("&+,:;$^}{*=?@#|<>%!"))
     def test_create_project_name_with_forbidden_character(self, session_client, workspace, create_user, char):
         """Every other special character stays rejected, with a code the web app can translate."""
         url = self.get_project_url(workspace.slug)
@@ -210,11 +223,14 @@ class TestProjectAPIPost(TestProjectBase):
         assert Project.objects.count() == 0
 
     @pytest.mark.django_db
-    def test_create_project_identifier_with_hyphen_still_rejected(self, session_client, workspace, create_user):
-        """Allowing the hyphen in names must not loosen the IDENTIFIER, which is used as a key."""
+    @pytest.mark.parametrize("identifier", ["H-PROP", "H.PROP", "H'PROP", "H(PROP", "HPROP)"])
+    def test_create_project_identifier_punctuation_still_rejected(
+        self, session_client, workspace, create_user, identifier
+    ):
+        """Allowing punctuation in names must not loosen the IDENTIFIER, which is used as a key."""
         url = self.get_project_url(workspace.slug)
 
-        response = session_client.post(url, {"name": "Plain name", "identifier": "H-PROP"}, format="json")
+        response = session_client.post(url, {"name": "Plain name", "identifier": identifier}, format="json")
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.data["identifier"] == ["PROJECT_IDENTIFIER_CANNOT_CONTAIN_SPECIAL_CHARACTERS"]
@@ -443,6 +459,20 @@ class TestProjectAPIPatchDelete(TestProjectBase):
         assert response.status_code == status.HTTP_200_OK
         project.refresh_from_db()
         assert project.name == "original-project"
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize("name", ["example.io", "Cahier d'essais", "Automatiser (CI/CD)"])
+    def test_partial_update_keeps_existing_punctuated_name(self, session_client, workspace, create_user, name):
+        """The settings form always sends the name back: saving must not fail on a name that already exists."""
+        project = Project.objects.create(name=name, identifier="OP", workspace=workspace)
+        ProjectMember.objects.create(project=project, member=create_user, role=20, is_active=True)
+
+        url = self.get_project_url(workspace.slug, pk=project.id)
+        response = session_client.patch(url, {"name": name, "description": "Edited"}, format="json")
+
+        assert response.status_code == status.HTTP_200_OK
+        project.refresh_from_db()
+        assert project.description == "Edited"
 
     @pytest.mark.django_db
     def test_partial_update_project_forbidden_non_admin(self, session_client, workspace):

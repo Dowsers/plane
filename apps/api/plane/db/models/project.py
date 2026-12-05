@@ -339,9 +339,11 @@ class Project(BaseModel):
 
     FORBIDDEN_IDENTIFIER_CHARS_PATTERN = r"^.*[&+,:;$^}{*=?@#|'<>.()%!-].*$"
     # A project name is free text, not a key: it forbids the same characters as an
-    # identifier EXCEPT the hyphen, so that "halmos-properties" is a valid name.
-    # Keep the hyphen out of this class; it must stay in the identifier one above.
-    FORBIDDEN_NAME_CHARS_PATTERN = r"^.*[&+,:;$^}{*=?@#|'<>.()%!].*$"
+    # identifier EXCEPT ordinary punctuation - the hyphen, the apostrophe, the
+    # period and parentheses - so that "my-project", "example.io",
+    # "Cahier d'essais" and "Build (CI/CD)" are valid names.
+    # Keep those five out of this class; they must stay in the identifier one above.
+    FORBIDDEN_NAME_CHARS_PATTERN = r"^.*[&+,:;$^}{*=?@#|<>%!].*$"
 
     class Meta:
         unique_together = [
